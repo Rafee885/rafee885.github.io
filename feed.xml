@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>Rayhan Zaman Rafee: Blog</title>
+  <link>https://rafee885.github.io/blog/</link>
+  <description>Learning to code, projects, and tech careers in Bangladesh.</description>
+  <language>en</language>
+  <item>
+    <title>Which programming language should you learn first?</title>
+    <link>https://rafee885.github.io/blog/which-programming-language-first/</link>
+    <guid>https://rafee885.github.io/blog/which-programming-language-first/</guid>
+    <pubDate>Wed, 09 Dec 2026 00:00:00 +0600</pubDate>
+    <description>Python, JavaScript, Java, C or C++? A short, honest guide to picking your first programming language based on what you actually want to build.</description>
+  </item>
+  <item>
+    <title>Building LearnCode Hub: a free coding site with no sign-up</title>
+    <link>https://rafee885.github.io/blog/building-learncode-hub/</link>
+    <guid>https://rafee885.github.io/blog/building-learncode-hub/</guid>
+    <pubDate>Tue, 08 Dec 2026 00:00:00 +0600</pubDate>
+    <description>Why I built LearnCode Hub, what is inside it, and the simple technical choices that keep it free, fast and usable on any phone.</description>
+  </item>
+  <item>
+    <title>Getting your first software job in Bangladesh: a practical checklist</title>
+    <link>https://rafee885.github.io/blog/first-software-job-bangladesh/</link>
+    <guid>https://rafee885.github.io/blog/first-software-job-bangladesh/</guid>
+    <pubDate>Mon, 07 Dec 2026 00:00:00 +0600</pubDate>
+    <description>A practical checklist for CSE students and self-taught developers in Bangladesh who want their first software engineering job.</description>
+  </item>
+</channel>
+</rss>

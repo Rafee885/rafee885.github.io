@@ -1,0 +1,38 @@
+title: Building LearnCode Hub: a free coding site with no sign-up
+date: 2026-12-08
+description: Why I built LearnCode Hub, what is inside it, and the simple technical choices that keep it free, fast and usable on any phone.
+tag: Projects
+---
+<p class="lede">LearnCode Hub is a free website for people writing their first lines of code. No account, no ads, and it works on a cheap phone. Here is why I built it and how it works.</p>
+
+<h2>The problem</h2>
+
+<p>When friends asked me how to start programming, I kept sending the same handful of links: a course here, a practice site there, an article about which language to pick. Each site wanted a sign-up, some were slow on mobile data, and none of them answered the first question beginners actually have. I wanted one place that answers "where do I start?" and lets you practise straight away.</p>
+
+<h2>What is inside</h2>
+
+<ul>
+  <li><strong>Language basics</strong> for Python, JavaScript, C, C++ and Java, shown side by side so you can see that the ideas are the same.</li>
+  <li><strong>A step-by-step code visualiser</strong> that highlights the running line and shows what the computer remembers.</li>
+  <li><strong>30 coding challenges</strong> in Python or JavaScript, with a new daily challenge. You write a function, press Run, and tests tell you if it works.</li>
+  <li><strong>A "which language first?" quiz</strong> that gives you one clear pick and where to start.</li>
+  <li><strong>Project ideas</strong> broken into small steps, and a list of hand-picked free courses from creators like Harvard CS50, freeCodeCamp and MDN.</li>
+  <li><strong>A Bangla home page and quiz</strong>, because many beginners here are more comfortable reading in Bangla.</li>
+</ul>
+
+<h2>Technical choices</h2>
+
+<p>The whole site is plain HTML, CSS and JavaScript hosted on GitHub Pages. There is no server and no database, which is why it costs nothing to run.</p>
+
+<ul>
+  <li><strong>Code runs in your browser.</strong> JavaScript challenges run in a sandbox, and Python runs through Pyodide, which is Python compiled to WebAssembly. Nothing you type is sent anywhere.</li>
+  <li><strong>Progress stays on your device.</strong> Solved challenges and drafts are saved in the browser's local storage, so there is nothing to sign up for.</li>
+  <li><strong>It works offline.</strong> A service worker caches the pages, so you can install it like an app and keep practising without internet.</li>
+  <li><strong>Privacy-friendly analytics.</strong> I use GoatCounter, which counts visits without cookies or tracking people across sites.</li>
+</ul>
+
+<h2>What I learned</h2>
+
+<p>Building for beginners forces you to remove things. Every extra step, such as an account, a download or a long page, is a reason for someone to give up. The best features turned out to be the simplest ones: a Run button that works on the first click, and a clear answer to "what next?"</p>
+
+<p>The site is open source on <a href="https://github.com/Rafee885/learncode-hub">GitHub</a>, and you can try it at <a href="https://rafee885.github.io/learncode-hub/">rafee885.github.io/learncode-hub</a>. If you are learning to code, I would love to hear what would help you most.</p>

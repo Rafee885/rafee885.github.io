@@ -1,0 +1,114 @@
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --text: #1b1c22;
+  --muted: #5d6270;
+  --line: #e6e3dc;
+  --accent: #0f766e;
+  --accent-soft: #e3f2ef;
+  --code-bg: #f2f0ea;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #121417; --surface: #1a1d21; --text: #e9e7e2; --muted: #a2a6ae;
+  --line: #2c3036; --accent: #5eead4; --accent-soft: #15302d; --code-bg: #20242a;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121417; --surface: #1a1d21; --text: #e9e7e2; --muted: #a2a6ae;
+    --line: #2c3036; --accent: #5eead4; --accent-soft: #15302d; --code-bg: #20242a;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 var(--sans); }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+img { max-width: 100%; height: auto; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 6px 10px; z-index: 10; }
+
+/* Header */
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 16px; min-height: 64px; flex-wrap: wrap; }
+.brand { font: 600 18px/1 var(--serif); color: var(--text); text-decoration: none; letter-spacing: -.01em; }
+.top nav { display: flex; gap: 18px; margin-left: auto; align-items: center; flex-wrap: wrap; }
+.top nav a { color: var(--muted); text-decoration: none; font-size: 15px; }
+.top nav a:hover, .top nav a[aria-current="page"] { color: var(--text); }
+.theme { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; width: 34px; height: 34px; cursor: pointer; font-size: 15px; }
+.theme:hover { color: var(--text); border-color: var(--muted); }
+
+/* Hero */
+.hero { padding: 56px 0 24px; }
+.hero-row { display: flex; gap: 24px; align-items: center; }
+.hero img { width: 96px; height: 96px; border-radius: 50%; flex: none; border: 1px solid var(--line); }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; }
+.hero h1 { font-size: clamp(32px, 6vw, 44px); margin: 0 0 6px; }
+.tagline { color: var(--muted); margin: 0; }
+.intro { font-size: 19px; margin: 24px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.chips a { display: inline-block; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 14px; background: var(--surface); }
+.chips a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Sections */
+section { padding: 32px 0; }
+.section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+.section-title h2 { font-size: 24px; margin: 0; }
+.section-title a { font-size: 15px; }
+
+/* Post list */
+.posts { list-style: none; padding: 0; margin: 0; }
+.posts li { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.posts li:last-child { border-bottom: 0; }
+.posts a.title { font: 600 21px/1.3 var(--serif); color: var(--text); text-decoration: none; }
+.posts a.title:hover { color: var(--accent); }
+.posts p { margin: 6px 0 0; color: var(--muted); font-size: 16px; }
+.meta { font-size: 14px; color: var(--muted); }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+
+/* Projects */
+.projects { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 16px; }
+.project { display: block; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; }
+.project:hover { border-color: var(--accent); }
+.project b { display: block; font-family: var(--serif); font-size: 18px; }
+.project span { color: var(--muted); font-size: 15px; }
+
+/* Article */
+.article { padding: 48px 0 24px; }
+.article h1 { font-size: clamp(30px, 5.5vw, 42px); margin: 8px 0 12px; }
+.article .lede { font-size: 20px; color: var(--muted); margin: 0 0 8px; font-family: var(--serif); }
+.prose { font-size: 18px; }
+.prose h2 { font-size: 26px; margin: 40px 0 8px; }
+.prose h3 { font-size: 21px; margin: 28px 0 6px; }
+.prose p, .prose li { margin: 0 0 14px; }
+.prose ul, .prose ol { padding-left: 22px; }
+.prose blockquote { margin: 20px 0; padding: 4px 18px; border-left: 3px solid var(--accent); color: var(--muted); }
+.prose code { font: 0.88em var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+.prose pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; }
+.prose pre code { background: none; padding: 0; }
+.back { display: inline-block; margin-top: 8px; font-size: 15px; }
+.post-foot { margin-top: 40px; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; gap: 16px; align-items: center; }
+.post-foot img { width: 56px; height: 56px; border-radius: 50%; flex: none; }
+.post-foot p { margin: 0; font-size: 15px; color: var(--muted); }
+.post-foot b { color: var(--text); }
+
+/* Footer */
+.foot { border-top: 1px solid var(--line); margin-top: 32px; padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
+.foot .wrap { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
+.foot a { color: var(--muted); }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .hero { padding-top: 36px; }
+  .hero-row { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .hero img { width: 80px; height: 80px; }
+  .prose { font-size: 17px; }
+  .post-foot { flex-direction: column; align-items: flex-start; }
+}
