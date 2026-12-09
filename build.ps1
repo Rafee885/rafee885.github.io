@@ -222,6 +222,6 @@ Save-Text (Join-Path $root 'feed.xml') "<?xml version=""1.0"" encoding=""UTF-8""
 
 $urls = @("$site/", "$site/blog/") + ($posts | ForEach-Object { "$site/blog/$($_.slug)/" })
 Save-Text (Join-Path $root 'sitemap.xml') ("<?xml version=""1.0"" encoding=""UTF-8""?>`n<urlset xmlns=""http://www.sitemaps.org/schemas/sitemap/0.9"">`n" + (($urls | ForEach-Object { "  <url><loc>$_</loc></url>" }) -join "`n") + "`n</urlset>`n")
-Save-Text (Join-Path $root 'robots.txt') "User-agent: *`nAllow: /`nSitemap: $site/sitemap.xml`n"
+Save-Text (Join-Path $root 'robots.txt') "User-agent: *`nAllow: /`nSitemap: $site/sitemap.xml`nSitemap: $site/learncode-hub/sitemap.xml`nSitemap: $site/bd-job-guide-ai/sitemap.xml`n"
 
 Write-Output "Built $($posts.Count) posts, home, blog index, 404, feed.xml, sitemap.xml"
