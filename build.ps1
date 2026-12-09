@@ -155,6 +155,7 @@ Save-Text (Join-Path $root 'blog\index.html') $blog
 $latest = ($posts | Select-Object -First 3 | ForEach-Object { PostItem $_ }) -join "`n"
 $personLd = @{
   '@context' = 'https://schema.org'; '@type' = 'Person'; name = $profile.name; url = "$site/"; image = $profile.photo
+  alternateName = @('Rafee', 'Rayhan Rafee', 'Rafee885'); knowsAbout = @('Software engineering', 'Web development', 'JavaScript', 'Python', 'C')
   jobTitle = 'Software Engineer'; address = @{ '@type' = 'PostalAddress'; addressLocality = 'Savar'; addressCountry = 'BD' }
   sameAs = @($profile.github, $profile.linkedin, $profile.facebook, $profile.youtube)
 } | ConvertTo-Json -Compress -Depth 4
