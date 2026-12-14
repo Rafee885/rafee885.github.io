@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Price Checker</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--mute:#6b7385;--line:#e3e6ec;--acc:#2563eb;--good:#15803d;--bad:#b91c1c;--goodbg:#dcfce7;--badbg:#fee2e2}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1a1f2a;--ink:#e8ebf2;--mute:#9099ad;--line:#2b3242;--acc:#6ea0ff;--good:#4ade80;--bad:#f87171;--goodbg:#10351f;--badbg:#3d1a1a}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 20px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+h1{margin:0;font-size:20px}
+header span{color:var(--mute);font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:18px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:15px}
+.sources{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.src{border:1px solid var(--line);border-radius:8px;padding:10px}
+.src b{display:block;margin-bottom:2px}
+.src small{color:var(--mute);display:block;margin-bottom:6px}
+.src .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.src select{max-width:100%}
+button,.btn,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button,.btn{cursor:pointer}
+button:hover,.btn:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.search{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search input[type=search]{flex:1;min-width:220px;padding:10px 12px;font-size:16px}
+label.chk{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:var(--card);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.best{background:var(--goodbg);color:var(--good);font-weight:600}
+.ours-high{color:var(--bad);font-weight:600}
+.ours-low{color:var(--good);font-weight:600}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-left:6px}
+.sku{color:var(--mute);font-size:12px}
+.vm{font-size:11px;color:var(--mute);display:block;max-width:220px;white-space:normal}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.note{color:var(--mute);font-size:12px;margin-top:8px}
+.stats{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;color:var(--mute);font-size:13px}
+.stats b{color:var(--ink)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:560px;width:92%}
+dialog textarea{width:100%;height:220px;font:13px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Price Checker</h1>
+  <span>Compare our prices with vendors. Data stays in this browser only; nothing is uploaded.</span>
+</header>
+<main>
+  <div class="card">
+    <h2>1. Price lists</h2>
+    <div class="sources" id="sources"></div>
+    <div class="row" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button id="addVendor">+ Add vendor</button>
+      <button id="clearAll">Clear all data</button>
+    </div>
+    <div class="note">Load a CSV or Excel file (or paste rows copied from a sheet). Needs a product name column and a price column; a SKU / model column is optional but improves matching.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. Check prices</h2>
+    <div class="search">
+      <input type="search" id="q" placeholder="Type a product, brand or model, e.g. fantech gp17" autofocus>
+      <label class="chk"><input type="checkbox" id="onlyHigh"> only where we are dearer than a vendor</label>
+      <label class="chk"><input type="checkbox" id="showVendorOnly" checked> include vendor-only items</label>
+      <button id="exportCsv">Export CSV</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+    <div class="note">Vendor items are matched to ours by SKU when both have one, otherwise by name similarity (the best match is shown under the price). Check the match text before trusting a gap.</div>
+  </div>
+</main>
+
+<dialog id="pasteDlg">
+  <form method="dialog">
+    <h2 style="margin-top:0" id="pasteTitle">Paste rows</h2>
+    <p class="note">Copy rows including the header line from Excel / Google Sheets and paste here.</p>
+    <textarea id="pasteArea"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <button value="cancel">Cancel</button>
+      <button class="primary" id="pasteOk" value="ok">Load</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+(function(){
+'use strict';
+const KEY='pricechecker.v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- state ----------
+// sources: [{id,label,ours,items:[{n,s,p}], file, headers, map:{n,s,p}}]
+let sources=[];
+const raw={}; // id -> {headers, rows} in memory only
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(sources,(k,v)=>(k==='t'||k==='txt'||k==='sk')?undefined:v));}
+  catch(e){alert('Browser storage is full; this data will be lost on reload.');}
+}
+function load(){
+  try{sources=JSON.parse(localStorage.getItem(KEY))||[];}catch(e){sources=[];}
+  if(!sources.length||!sources[0].ours)sources.unshift({id:'ours',label:'Our prices',ours:true,items:[]});
+  if(sources.length<2)sources.push(newVendor('Vendor 1'));
+}
+function newVendor(label){return {id:'v'+Date.now()+Math.random().toString(36).slice(2,5),label,ours:false,items:[]};}
+
+// ---------- parsing ----------
+function parseCSV(text){
+  const rows=[];let row=[],f='',q=false;
+  const delim=(text.split('\n')[0].match(/\t/g)||[]).length>=1?'\t':',';
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}
+      else f+=c;
+    }else if(c==='"')q=true;
+    else if(c===delim){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){
+      if(c==='\r'&&text[i+1]==='\n')i++;
+      row.push(f);f='';
+      if(row.some(x=>x.trim()!==''))rows.push(row);
+      row=[];
+    }else f+=c;
+  }
+  row.push(f);if(row.some(x=>x.trim()!==''))rows.push(row);
+  return rows;
+}
+function parsePrice(v){
+  if(typeof v==='number')return isFinite(v)?v:null;
+  let s=String(v??'').replace(/[^\d.,-]/g,'');
+  if(!s)return null;
+  // "1,800" or "1,800.50"; treat a lone comma+3 digits as thousands
+  if(/,\d{3}(?!\d)/.test(s))s=s.replace(/,/g,''); else s=s.replace(',','.');
+  const n=parseFloat(s);
+  return isFinite(n)&&n>0?n:null;
+}
+function detect(headers){
+  const find=(res)=>{for(const re of res){const i=headers.findIndex(h=>re.test(String(h)));if(i>=0)return i;}return -1;};
+  return {
+    n:find([/^(product\s*)?name$/i,/^title$/i,/product|item|description|name/i]),
+    s:find([/^sku$/i,/^(model|code|item\s*code|part)/i,/sku|model|code|barcode/i]),
+    p:find([/^(selling|sale|regular)?\s*price$/i,/^(selling_price|sale_price|regular_price)$/i,/price|rate|mrp|tk|bdt|৳/i])
+  };
+}
+function setRaw(id,rows){
+  const headers=rows[0].map((h,i)=>String(h??'').trim()||('Column '+(i+1)));
+  raw[id]={headers,rows:rows.slice(1)};
+  const src=sources.find(s=>s.id===id);
+  src.headers=headers;
+  src.map=detect(headers);
+  applyMap(src);
+}
+function applyMap(src){
+  const r=raw[src.id];if(!r)return;
+  const {n,s,p}=src.map;
+  src.items=[];
+  for(const row of r.rows){
+    const name=n>=0?String(row[n]??'').trim():'';
+    const price=p>=0?parsePrice(row[p]):null;
+    if(!name||price==null)continue;
+    src.items.push({n:name,s:s>=0?String(row[s]??'').trim():'',p:price});
+  }
+  prep(src);
+}
+
+// ---------- matching ----------
+const STOP=new Set(['the','and','for','with','new','of','a','in','pcs','pc','bd']);
+function tokens(str){
+  return String(str).toLowerCase().replace(/[^a-z0-9]+/g,' ').split(' ').filter(t=>t&&!STOP.has(t));
+}
+const isModel=t=>/[a-z]/.test(t)&&/\d/.test(t);
+function prep(src){
+  for(const it of src.items){
+    it.t=new Set(tokens(it.n));
+    it.sk=it.s.toLowerCase().replace(/[^a-z0-9]/g,'');
+    it.txt=(it.n+' '+it.s).toLowerCase();
+  }
+}
+function sim(a,b){
+  let inter=0,mI=0,mA=0,mB=0;
+  for(const t of a.t){const m=isModel(t);if(m)mA++;if(b.t.has(t)){inter++;if(m)mI++;}}
+  for(const t of b.t)if(isModel(t))mB++;
+  const union=a.t.size+b.t.size-inter;
+  if(!union)return 0;
+  let score=inter/union;
+  if(mI>0)score+=0.25;
+  if(mA>0&&mB>0&&mI===0)score-=0.3; // both have model numbers, none shared
+  return score;
+}
+function bestMatch(it,vendor){
+  let best=null,bs=0;
+  if(it.sk){
+    for(const v of vendor.items){if(v.sk&&v.sk===it.sk)return {v,score:1,by:'SKU'};}
+  }
+  for(const v of vendor.items){
+    const sc=sim(it,v);
+    if(sc>bs){bs=sc;best=v;}
+  }
+  return bs>=0.5?{v:best,score:bs,by:'name'}:null;
+}
+
+// ---------- search / rows ----------
+let lastRows=[],lastVendors=[];
+function compute(){
+  const q=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const ours=sources.find(s=>s.ours),vendors=sources.filter(s=>!s.ours&&s.items.length);
+  lastVendors=vendors;
+  const hit=it=>q.every(w=>it.txt.includes(w));
+  const rows=[];
+  if(!q.length){return {rows:[],msg:'Start typing to search across all price lists.'};}
+  const used=new Map(vendors.map(v=>[v.id,new Set()]));
+  const oursHit=ours.items.filter(hit);
+  const cap=300;
+  for(const it of oursHit.slice(0,cap)){
+    const m={};
+    for(const v of vendors){
+      const b=bestMatch(it,v);
+      if(b){m[v.id]=b;used.get(v.id).add(b.v);}
+    }
+    rows.push({name:it.n,sku:it.s,ours:it.p,m,own:true});
+  }
+  if($('#showVendorOnly').checked){
+    // vendor items matching the query that weren't paired to any of our items
+    const pool=new Map();
+    for(const v of vendors){
+      for(const vi of v.items){
+        if(!hit(vi)||used.get(v.id).has(vi))continue;
+        pool.set(v.id+'|'+vi.n,{vendor:v,vi});
+      }
+    }
+    // group vendor-only items across vendors by similarity
+    const groups=[];
+    for(const {vendor,vi} of pool.values()){
+      let g=groups.find(g=>!g.m[vendor.id]&&sim(g.ref,vi)>=0.5);
+      if(!g){g={name:vi.n,sku:vi.s,ours:null,m:{},ref:vi,own:false};groups.push(g);}
+      g.m[vendor.id]={v:vi,score:1,by:'name'};
+    }
+    groups.slice(0,cap).forEach(g=>rows.push(g));
+  }
+  return {rows,vendors,truncated:oursHit.length>cap};
+}
+function cheapestVendor(r){
+  let best=null;
+  for(const id in r.m){const p=r.m[id].v.p;if(best==null||p<best.p)best={p,id};}
+  return best;
+}
+const fmt=n=>n==null?'':Math.round(n).toLocaleString('en-US');
+function render(){
+  const {rows,vendors,msg,truncated}=compute();
+  const tbl=$('#tbl');
+  let list=rows;
+  if($('#onlyHigh').checked)list=rows.filter(r=>{const c=cheapestVendor(r);return r.ours!=null&&c&&r.ours>c.p;});
+  lastRows=list;
+  if(msg){tbl.innerHTML='<tr><td class="empty">'+esc(msg)+'</td></tr>';$('#stats').innerHTML='';return;}
+  if(!list.length){tbl.innerHTML='<tr><td class="empty">No matches.</td></tr>';$('#stats').innerHTML='';return;}
+  let dearer=0,cheaper=0,same=0;
+  list.forEach(r=>{const c=cheapestVendor(r);if(r.ours==null||!c)return;if(r.ours>c.p)dearer++;else if(r.ours<c.p)cheaper++;else same++;});
+  $('#stats').innerHTML=`<span><b>${list.length}</b> rows</span><span>we are dearer: <b style="color:var(--bad)">${dearer}</b></span><span>we are cheaper: <b style="color:var(--good)">${cheaper}</b></span><span>equal: <b>${same}</b></span>`+(truncated?'<span>(showing first 300 of ours)</span>':'');
+  let h='<thead><tr><th>Product</th><th class="num">Ours</th>';
+  vendors.forEach(v=>h+=`<th class="num">${esc(v.label)}</th>`);
+  h+='<th class="num">Cheapest vendor</th><th class="num">Gap</th></tr></thead><tbody>';
+  for(const r of list){
+    const c=cheapestVendor(r);
+    h+=`<tr><td>${esc(r.name)}${r.own?'':'<span class="tag">vendor only</span>'}${r.sku?`<div class="sku">${esc(r.sku)}</div>`:''}</td>`;
+    h+=`<td class="num">${r.ours!=null?fmt(r.ours):'–'}</td>`;
+    for(const v of vendors){
+      const m=r.m[v.id];
+      if(!m){h+='<td class="num">–</td>';continue;}
+      const cls=c&&c.id===v.id&&Object.keys(r.m).length>1?'best':'';
+      const show=r.own?`<span class="vm">${m.by==='SKU'?'SKU match':esc(m.v.n)}</span>`:'';
+      h+=`<td class="num ${cls}">${fmt(m.v.p)}${show}</td>`;
+    }
+    h+=`<td class="num">${c?fmt(c.p):'–'}</td>`;
+    if(r.ours!=null&&c){
+      const d=r.ours-c.p,pct=d/c.p*100;
+      const cls=d>0?'ours-high':d<0?'ours-low':'';
+      h+=`<td class="num ${cls}">${d>0?'+':''}${fmt(d)} (${d>0?'+':''}${pct.toFixed(1)}%)</td>`;
+    }else h+='<td class="num">–</td>';
+    h+='</tr>';
+  }
+  tbl.innerHTML=h+'</tbody>';
+}
+
+// ---------- sources UI ----------
+function renderSources(){
+  const box=$('#sources');box.innerHTML='';
+  for(const s of sources){
+    const d=document.createElement('div');d.className='src';
+    const colOpts=(sel)=>'<option value="-1">(none)</option>'+(s.headers||[]).map((h,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(h)}</option>`).join('');
+    d.innerHTML=
+      `<b>${s.ours?esc(s.label):`<input data-a="label" value="${esc(s.label)}" style="width:70%">`}</b>`+
+      `<small>${s.items.length?s.items.length.toLocaleString()+' items'+(s.file?' · '+esc(s.file):''):'No data loaded'}</small>`+
+      `<div class="row"><label class="btn">Choose file<input type="file" accept=".csv,.xlsx,.xls,.tsv,.txt" hidden data-a="file"></label>`+
+      `<button data-a="paste">Paste</button>`+
+      (s.items.length?`<button data-a="wipe">Clear</button>`:'')+
+      (!s.ours?`<button data-a="del">Remove</button>`:'')+`</div>`+
+      (s.headers&&raw[s.id]?`<div class="row"><label>Name <select data-a="map" data-k="n">${colOpts(s.map.n)}</select></label><label>SKU <select data-a="map" data-k="s">${colOpts(s.map.s)}</select></label><label>Price <select data-a="map" data-k="p">${colOpts(s.map.p)}</select></label></div>`:'');
+    d.addEventListener('change',e=>{
+      const a=e.target.dataset.a;
+      if(a==='file'&&e.target.files[0])readFile(s,e.target.files[0]);
+      else if(a==='label'){s.label=e.target.value;save();render();}
+      else if(a==='map'){s.map[e.target.dataset.k]=+e.target.value;applyMap(s);save();renderSources();render();}
+    });
+    d.addEventListener('click',e=>{
+      const a=e.target.dataset.a;
+      if(a==='paste')openPaste(s);
+      else if(a==='wipe'){s.items=[];s.file='';delete raw[s.id];s.headers=null;save();renderSources();render();}
+      else if(a==='del'){sources=sources.filter(x=>x!==s);delete raw[s.id];save();renderSources();render();}
+    });
+    box.appendChild(d);
+  }
+}
+function finish(s,rows,fileName){
+  if(rows.length<2){alert('No data rows found.');return;}
+  setRaw(s.id,rows);s.file=fileName||'pasted';
+  if(!s.items.length)alert('Could not find name and price columns with values. Pick them from the dropdowns.');
+  save();renderSources();render();
+}
+function readFile(s,file){
+  const isXls=/\.xlsx?$/i.test(file.name);
+  const fr=new FileReader();
+  if(isXls){
+    if(!window.XLSX){alert('Excel reader could not load (offline?). Save the sheet as CSV and try again.');return;}
+    fr.onload=()=>{
+      const wb=XLSX.read(fr.result,{type:'array'});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+      finish(s,rows,file.name);
+    };
+    fr.readAsArrayBuffer(file);
+  }else{
+    fr.onload=()=>finish(s,parseCSV(String(fr.result).replace(/^﻿/,'')),file.name);
+    fr.readAsText(file,'utf-8');
+  }
+}
+let pasteTarget=null;
+function openPaste(s){pasteTarget=s;$('#pasteTitle').textContent='Paste rows for '+s.label;$('#pasteArea').value='';$('#pasteDlg').showModal();}
+$('#pasteOk').addEventListener('click',()=>{
+  const t=$('#pasteArea').value;
+  if(pasteTarget&&t.trim())finish(pasteTarget,parseCSV(t),'pasted');
+});
+
+// ---------- export ----------
+function exportCsv(){
+  if(!lastRows.length){alert('Nothing to export; run a search first.');return;}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const head=['Product','SKU','Ours',...lastVendors.map(v=>v.label),'Cheapest vendor','Gap'];
+  const lines=[head.map(q).join(',')];
+  for(const r of lastRows){
+    const c=cheapestVendor(r);
+    lines.push([r.name,r.sku,r.ours??'',...lastVendors.map(v=>r.m[v.id]?r.m[v.id].v.p:''),c?c.p:'',r.ours!=null&&c?r.ours-c.p:''].map(q).join(','));
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\n')],{type:'text/csv'}));
+  a.download='price-comparison.csv';a.click();
+}
+
+// ---------- wire up ----------
+$('#addVendor').onclick=()=>{sources.push(newVendor('Vendor '+(sources.length)));save();renderSources();};
+$('#clearAll').onclick=()=>{if(confirm('Delete all loaded price lists from this browser?')){localStorage.removeItem(KEY);for(const k in raw)delete raw[k];load();renderSources();render();}};
+$('#exportCsv').onclick=exportCsv;
+let t;$('#q').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(render,120);});
+$('#onlyHigh').onchange=$('#showVendorOnly').onchange=render;
+load();sources.forEach(prep);renderSources();render();
+})();
+</script>
+</body>
+</html>
