@@ -1,6 +1,6 @@
-# Price Checker
+# Price Radar (Tech Diversity)
 
-Pick one of our products, press **Check vendor prices**, and see Star Tech, Binary Logic and Techland prices next to ours.
+Pick one of our products (variants included), press **Check vendor prices**, and see Star Tech, Binary Logic and Techland prices next to ours.
 **Refresh our prices** re-reads techdiversitybd.com and reports how many prices changed.
 
 Two parts:

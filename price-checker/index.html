@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Price Checker · Tech Diversity</title>
+<title>Price Radar · Tech Diversity</title>
 <style>
 :root{
   --bg:#f4f5f7;--card:#fff;--ink:#111827;--mute:#6b7280;--line:#e5e7eb;--acc:#111827;
@@ -45,6 +45,7 @@ main{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
 #list .item{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer}
 #list .item:last-child{border-bottom:0}
 #list .item:hover,#list .item.active{background:#f3f4f6}
+#list .item .var{display:block;font-size:13px;color:var(--mute)}
 #list .item .pr{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 #list .empty{padding:14px 16px;color:var(--mute)}
 
@@ -90,7 +91,7 @@ details div{margin-top:4px}
 <header>
   <div class="bar">
     <img src="logo.webp" alt="Tech Diversity" class="logo">
-    <span class="title">Price Checker</span>
+    <span class="title">Price Radar</span>
     <span class="spacer"></span>
     <span id="status">Loading our products…</span>
     <button class="btn" id="refresh" title="Get the latest prices from techdiversitybd.com">↻ Update our prices</button>
@@ -151,10 +152,10 @@ async function loadCatalog(fresh){
     if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));
     const old=new Map(catalog.map(p=>[p.u,p.p]));
     catalog=j.items;
-    for(const p of catalog)p.t=(p.n+' '+p.s).toLowerCase();
+    for(const p of catalog){p.v=p.v||'';p.t=(p.n+' '+p.v+' '+p.s).toLowerCase();}
     let changed=0;
     if(fresh&&old.size)for(const p of catalog)if(old.has(p.u)&&old.get(p.u)!==p.p)changed++;
-    $('#status').textContent=catalog.length.toLocaleString()+' products · prices from '+new Date(j.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+
+    $('#status').textContent=catalog.length.toLocaleString()+' items (variants included) · prices from '+new Date(j.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+
       (fresh&&old.size?(changed?` · ${changed} changed`:' · no changes'):'');
     if(sel){
       const n=catalog.find(p=>p.u===sel.u);
@@ -175,7 +176,7 @@ function renderList(){
   active=hits.length?0:-1;
   $('#hint').hidden=true;box.hidden=false;
   box.innerHTML=hits.length
-    ?hits.map((p,i)=>`<div class="item${i===active?' active':''}" data-i="${i}"><span>${esc(p.n)}</span><span class="pr">${tk(p.p)}</span></div>`).join('')
+    ?hits.map((p,i)=>`<div class="item${i===active?' active':''}" data-i="${i}"><span>${esc(p.n)}${p.v?'<span class=var>'+esc(p.v)+'</span>':''}</span><span class="pr">${tk(p.p)}</span></div>`).join('')
     :'<div class="empty">None of our products match. Try fewer words or just the model number.</div>';
 }
 function setActive(i){
@@ -201,7 +202,7 @@ $('#q').addEventListener('keydown',e=>{
 $('#list').addEventListener('click',e=>{const d=e.target.closest('.item');if(d)choose(hits[+d.dataset.i]);});
 function showPicked(){
   $('#picked').hidden=false;
-  $('#pName').textContent=sel.n;$('#pSku').textContent=sel.s?'SKU '+sel.s:'';$('#pPrice').textContent=tk(sel.p);
+  $('#pName').textContent=sel.n;$('#pSku').textContent=[sel.v,sel.s?'SKU '+sel.s:''].filter(Boolean).join(' · ');$('#pPrice').textContent=tk(sel.p);
 }
 
 /* ---------- step 2: compare ---------- */
@@ -250,7 +251,7 @@ function renderResults(results){
   h+=`<div class="col ours ${found.length?(mine.p<=lowest?'win':'lose'):''}">
         <div class="vh">Tech Diversity</div>
         <div class="vp">${tk(mine.p)}</div>
-        <a class="vn" href="${esc(mine.u)}" target="_blank" rel="noopener">${esc(mine.n)}</a>
+        <a class="vn" href="${esc(mine.u)}" target="_blank" rel="noopener">${esc(mine.n)}${mine.v?' ('+esc(mine.v)+')':''}</a>
         <div class="vd">${found.length?(mine.p<=lowest?'Best price':'Not the cheapest'):'Only us'}</div>
       </div>`;
   for(const {v,ranked,top} of rows){

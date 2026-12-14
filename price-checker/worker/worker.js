@@ -76,18 +76,40 @@ async function checkVendor(v, name) {
   return { id: v.id, label: v.label, items: [], error: lastErr };
 }
 
-async function catalog() {
-  const first = await fetch(`${OURS}/wp-json/wc/store/v1/products?per_page=100&page=1&_fields=id,name,sku,prices,permalink`, { headers: HDR });
+// Reads every page of one Store API listing (100 per page, pages fetched in parallel).
+async function allPages(extra) {
+  const base = `${OURS}/wp-json/wc/store/v1/products?per_page=100&_fields=id,name,sku,prices,permalink,type,variation${extra}`;
+  const first = await fetch(base + '&page=1', { headers: HDR });
   if (!first.ok) throw new Error('Our store returned HTTP ' + first.status + ' (check the Cloudflare bot rule for this Worker)');
   const pages = parseInt(first.headers.get('x-wp-totalpages') || '1', 10);
   const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) =>
-    fetch(`${OURS}/wp-json/wc/store/v1/products?per_page=100&page=${i + 2}&_fields=id,name,sku,prices,permalink`, { headers: HDR }).then(r => r.ok ? r.json() : [])));
-  const all = [await first.json(), ...rest].flat();
-  return all.map(p => {
+    fetch(base + '&page=' + (i + 2), { headers: HDR }).then(r => r.ok ? r.json() : [])));
+  return [await first.json(), ...rest].flat();
+}
+
+// Our catalog: every product, with variable products replaced by their variants
+// (each variant has its own price). n = product name, v = variant label, p = price.
+async function catalog() {
+  const [products, variations] = await Promise.all([allPages(''), allPages('&type=variation')]);
+  const toTk = p => {
     const minor = p.prices?.currency_minor_unit ?? 0;
-    const price = p.prices?.price ? Math.round(Number(p.prices.price) / 10 ** minor) : null;
-    return { n: dec(p.name), s: p.sku || '', p: price, u: p.permalink };
-  }).filter(p => p.p);
+    return p.prices?.price ? Math.round(Number(p.prices.price) / 10 ** minor) : null;
+  };
+  const out = [];
+  const parentsWithVariants = new Set();
+  for (const v of variations) {
+    const price = toTk(v);
+    if (!price) continue;
+    out.push({ n: dec(v.name), v: dec(v.variation || ''), s: v.sku || '', p: price, u: v.permalink });
+  }
+  for (const v of variations) if (v.permalink) parentsWithVariants.add(v.permalink.split('?')[0]);
+  for (const p of products) {
+    if (p.type === 'variable' && parentsWithVariants.has(String(p.permalink).split('?')[0])) continue;
+    const price = toTk(p);
+    if (!price) continue;
+    out.push({ n: dec(p.name), v: '', s: p.sku || '', p: price, u: p.permalink });
+  }
+  return out.sort((a, b) => a.n.localeCompare(b.n) || a.v.localeCompare(b.v));
 }
 
 export default {
