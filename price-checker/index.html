@@ -84,6 +84,10 @@ details div{margin-top:4px}
 .err{color:var(--bad)}
 .loading{margin-top:20px;color:var(--mute)}
 #setup input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+footer{border-top:1px solid var(--line);background:#fff;margin-top:24px}
+.foot{max-width:1080px;margin:0 auto;padding:18px 20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:13px}
+.foot b{color:var(--ink)}
+.foot a{color:var(--ink);font-weight:600;text-decoration:none}.foot a:hover{text-decoration:underline}
 @media (max-width:560px){.title{display:none}.picked .ourp{text-align:left}}
 </style>
 </head>
@@ -130,6 +134,13 @@ details div{margin-top:4px}
   </div>
 </main>
 
+<footer>
+  <div class="foot">
+    <span><b>Price Radar</b> · built for Tech Diversity</span>
+    <span>Developed by <a href="https://rafee885.github.io/" target="_blank" rel="noopener">Rayhan Zaman Rafee</a></span>
+  </div>
+</footer>
+
 <script>
 (function(){
 'use strict';
@@ -141,31 +152,48 @@ const store={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}}
 let WORKER=(DEFAULT_WORKER||store.get('pc.worker')||'').replace(/\/+$/,'');
 let catalog=[],sel=null,lastResults=null,hits=[],active=-1;
 
-/* ---------- our catalog ---------- */
-async function loadCatalog(fresh){
-  if(!WORKER){$('#setup').hidden=false;$('#status').textContent='Not connected';return;}
-  $('#status').textContent=fresh?'Updating our prices (takes about 30 seconds)…':'Loading our products…';
-  $('#refresh').disabled=true;
-  try{
-    const r=await fetch(WORKER+'/catalog'+(fresh?'?fresh=1':''));
-    const j=await r.json();
-    if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));
-    const old=new Map(catalog.map(p=>[p.u,p.p]));
-    catalog=j.items;
-    for(const p of catalog){p.v=p.v||'';p.t=(p.n+' '+p.v+' '+p.s).toLowerCase();}
-    let changed=0;
-    if(fresh&&old.size)for(const p of catalog)if(old.has(p.u)&&old.get(p.u)!==p.p)changed++;
-    $('#status').textContent=catalog.length.toLocaleString()+' items (variants included) · prices from '+new Date(j.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+
-      (fresh&&old.size?(changed?` · ${changed} changed`:' · no changes'):'');
-    if(sel){
-      const n=catalog.find(p=>p.u===sel.u);
-      if(n){sel=n;showPicked();if(lastResults)renderResults(lastResults);}
-    }
-    renderList();
-  }catch(e){$('#status').innerHTML='<span class="err">Could not load our products ('+esc(e.message)+')</span>';}
-  $('#refresh').disabled=false;
+/* ---------- our catalog ----------
+   1. catalog.json (a copy stored on this site) shows our prices instantly.
+   2. The Worker's copy (at most 1 hour old) then replaces it quietly.
+   3. "Update our prices" asks the Worker to re-read the store right now. */
+let catalogAt=0;
+function useCatalog(j,{fresh=false}={}){
+  if(!j||!Array.isArray(j.items)||!j.items.length)return false;
+  if(!fresh&&j.at<=catalogAt)return false;           // never replace newer data with older
+  const old=new Map(catalog.map(p=>[p.u,p.p]));
+  catalog=j.items;catalogAt=j.at;
+  for(const p of catalog){p.v=p.v||'';p.t=(p.n+' '+p.v+' '+p.s).toLowerCase();}
+  let changed=0;
+  if(fresh&&old.size)for(const p of catalog)if(old.has(p.u)&&old.get(p.u)!==p.p)changed++;
+  const when=new Date(j.at),today=when.toDateString()===new Date().toDateString();
+  $('#status').textContent=catalog.length.toLocaleString()+' items · prices from '+
+    (today?'':when.toLocaleDateString([], {day:'numeric',month:'short'})+' ')+when.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+
+    (fresh&&old.size?(changed?` · ${changed} price${changed>1?'s':''} changed`:' · no changes'):'');
+  if(sel){
+    const n=catalog.find(p=>p.u===sel.u);
+    if(n){sel=n;showPicked();if(lastResults)renderResults(lastResults);}
+  }
+  if(!$('#list').hidden||$('#q').value&&!sel)renderList();
+  return true;
 }
-$('#refresh').onclick=()=>loadCatalog(true);
+async function loadCatalog(){
+  try{const r=await fetch('catalog.json',{cache:'no-cache'});if(r.ok)useCatalog(await r.json());}catch(e){}
+  if(!WORKER){$('#setup').hidden=false;if(!catalog.length)$('#status').textContent='Not connected';return;}
+  try{const r=await fetch(WORKER+'/catalog');const j=await r.json();if(r.ok)useCatalog(j);}
+  catch(e){if(!catalog.length)$('#status').innerHTML='<span class="err">Could not load our products</span>';}
+}
+async function refreshCatalog(){
+  if(!WORKER)return;
+  const btn=$('#refresh'),before=$('#status').textContent;
+  btn.disabled=true;$('#status').textContent='Updating our prices (about 30 seconds)…';
+  try{
+    const r=await fetch(WORKER+'/catalog?fresh=1');const j=await r.json();
+    if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));
+    useCatalog(j,{fresh:true});
+  }catch(e){$('#status').innerHTML=esc(before)+' · <span class="err">update failed</span>';}
+  btn.disabled=false;
+}
+$('#refresh').onclick=refreshCatalog;
 
 /* ---------- step 1: pick ---------- */
 function renderList(){

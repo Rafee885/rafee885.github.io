@@ -1,0 +1,37 @@
+# Keeps price-checker/catalog.json (our prices, shown instantly by Price Radar) fresh.
+name: Price Radar catalog
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # every 6 hours
+  workflow_dispatch: {}       # allows a manual run from the Actions tab
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download our current prices from the Worker
+        run: |
+          curl -sf --retry 3 -m 120 "https://price-radar.rayhan-rafee.workers.dev/catalog?fresh=1" -o /tmp/catalog.json
+          python3 - <<'PY'
+          import json
+          new = json.load(open('/tmp/catalog.json'))
+          assert len(new['items']) > 500, 'too few items, not updating'
+          try:
+              old = json.load(open('price-checker/catalog.json'))
+          except Exception:
+              old = {'items': None}
+          if old['items'] != new['items']:
+              json.dump(new, open('price-checker/catalog.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+              print('prices changed')
+          else:
+              print('no change')
+          PY
+      - name: Commit if prices changed
+        run: |
+          git config user.name "price-radar-bot"
+          git config user.email "price-radar-bot@users.noreply.github.com"
+          git add price-checker/catalog.json
+          git diff --cached --quiet || git commit -m "Price Radar: update our prices"
+          git push
