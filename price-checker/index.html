@@ -90,6 +90,7 @@ main{max-width:1180px;margin:0 auto;padding:24px 20px 40px}
 details{font-size:12px;color:var(--mute)}
 details summary{cursor:pointer}
 details div{margin-top:4px}
+.byhand{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--mute)}
 .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;color:var(--mute);font-size:13px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .err{color:var(--bad)}
@@ -100,7 +101,7 @@ details div{margin-top:4px}
 #hist .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #hist label{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
 .tw{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:560px}
-table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+table{border-collapse:collapse;width:100%;min-width:1000px;font-size:14px}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{position:sticky;top:0;background:#f9fafb;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);white-space:nowrap;z-index:1}
 td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -198,7 +199,7 @@ footer{border-top:1px solid var(--line);background:#fff}
 (function(){
 'use strict';
 const DEFAULT_WORKER='https://price-radar.rayhan-rafee.workers.dev';
-const LIVE_SITES=['Star Tech','Skyland','Binary Logic'];   // columns in the side-by-side table
+const LIVE_SITES=['Star Tech','Skyland','UltraTech','Computer Village','Rokomari','Binary Logic'];   // columns in the side-by-side table
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tk=n=>n==null?'–':'৳'+Math.round(n).toLocaleString('en-US');
@@ -304,9 +305,11 @@ async function fetchCheck(name){
 const VER=/^(v\d+[a-z]?|ii|iii|iv|ll|pro|plus|max|lite|mini|ultra|se|air|elite|x|s)$/;
 const verSet=s=>new Set(String(s).toLowerCase().replace(/ultra[- ]?light/g,' ').replace(/([a-z0-9])(v\d)/g,'$1 $2').replace(/[^a-z0-9+]+/g,' ').split(' ').map(t=>t==='ll'?'ii':t==='+'?'plus':t).filter(t=>VER.test(t)));
 function versionDiffers(a,b){const A=verSet(a),B=verSet(b);if(A.size!==B.size)return true;for(const t of A)if(!B.has(t))return true;return false;}
+// Has a real model code (e.g. WGP15V2, G102): then any result that passed the model check is shown, flagged.
+const hasModel=s=>String(s).toLowerCase().split(/[^a-z0-9]+/).some(t=>/[a-z]/.test(t)&&/\d/.test(t)&&t.length>=3&&!/^\d+(gb|tb|mb|hz|mhz|w|mm|mah|k|dpi|v)$/.test(t)&&!/^(g?ddr\d|usb\d|pcie\d|wifi\d|bt\d|rgb)$/.test(t));
 function summarize(results,name){
   return results.map(v=>{
-    const ranked=(v.items||[]).filter(it=>it.score>=.3).map(it=>({...it,warn:it.score<.5||versionDiffers(name,it.name)}))
+    const ranked=(v.items||[]).filter(it=>it.score>=.3||(it.score>0&&hasModel(name))).map(it=>({...it,warn:it.score<.5||versionDiffers(name,it.name)}))
       .sort((a,b)=>a.warn-b.warn||b.score-a.score||a.price-b.price);
     return {v,ranked,top:ranked[0]||null};
   });
@@ -345,12 +348,7 @@ function renderResults(results){
         <div class="vd">${found.length?(mine.p<=lowest?'Best price':'Not the cheapest'):'Only us'}</div>
       </div>`;
   for(const {v,ranked,top} of rows){
-    if(v.manual){
-      h+=`<div class="col none"><div class="vh">${esc(v.label)}</div><div class="vp">?</div>
-          <div class="vn">This site blocks automatic checks.</div>
-          <a class="btn sm go" href="${esc(v.searchUrl)}" target="_blank" rel="noopener">Search on ${esc(v.label)} ↗</a></div>`;
-      continue;
-    }
+    if(v.manual) continue;   // shown as one row of buttons under the grid
     if(!top){
       h+=`<div class="col none"><div class="vh">${esc(v.label)}</div><div class="vp">–</div>
           <div class="vn">${v.error?'<span class="err">Site did not respond</span>':'Not listed'}</div>
@@ -368,7 +366,10 @@ function renderResults(results){
         <div class="vd">${d>0?tk(d)+' more than us':d<0?tk(-d)+' cheaper than us':'Same as us'}</div>
       </div>`;
   }
-  h+=`</div><div class="legend"><span><i style="background:var(--goodline)"></i>We are cheaper</span><span><i style="background:var(--badline)"></i>They are cheaper</span><span><i style="background:var(--line)"></i>Not found / check by hand</span></div>`;
+  const manual=rows.filter(r=>r.v.manual);
+  h+=`</div>`;
+  if(manual.length) h+=`<div class="byhand"><span>These sites block automatic checks. Check by hand:</span> ${manual.map(({v})=>`<a class="btn sm go" href="${esc(v.searchUrl)}" target="_blank" rel="noopener">${esc(v.label)} ↗</a>`).join(' ')}</div>`;
+  h+=`<div class="legend"><span><i style="background:var(--goodline)"></i>We are cheaper</span><span><i style="background:var(--badline)"></i>They are cheaper</span><span><i style="background:var(--line)"></i>Not found / check by hand</span></div>`;
   $('#results').innerHTML=h;
 }
 

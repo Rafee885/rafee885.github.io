@@ -88,13 +88,38 @@ const VENDORS = [
       return { name: dec(title || m[2]), url: href, price: num(p[1]) };
     }).filter(x => x && x.name),
   },
+  { id: 'ultratech', label: 'UltraTech',
+    url: q => `https://www.ultratech.com.bd/index.php?route=product/search&search=${enc(q)}&limit=25`,
+    parse: html => parseJournal(html) },
+  { id: 'computervillage', label: 'Computer Village',
+    url: q => `https://www.computervillage.com.bd/index.php?route=product/search&search=${enc(q)}&limit=25`,
+    parse: html => parseJournal(html) },
+  {
+    id: 'rokomari', label: 'Rokomari',
+    url: q => `https://www.rokomari.com/search?term=${enc(q)}`,
+    parse: html => html.split('<a href="/').slice(1).filter(b => /^[^"]+"[^>]*data-product-id/.test(b)).map(b => {
+      const u = b.match(/^([^"]+)"/);
+      const n = b.match(/productContainer_productTitle__[^"]*"[^>]*>([^<]+)</);
+      const p = b.match(/productContainer_productPrice__[^"]*">\s*৳\s*([\d,]+)/);
+      return u && n && p ? { name: dec(n[1]), url: 'https://www.rokomari.com/' + u[1], price: num(p[1]) } : null;
+    }).filter(Boolean),
+  },
   { id: 'techland', label: 'Techland', manual: q => `https://www.techlandbd.com/search/advance/product/result/${enc(q)}` },
   { id: 'ryans', label: 'Ryans', manual: q => `https://www.ryans.com/search?q=${enc(q)}` },
   { id: 'vibegaming', label: 'Vibe Gaming', manual: q => `https://vibegaming.com.bd/?s=${enc(q)}&post_type=product` },
 ];
 
+// OpenCart "Journal" theme (UltraTech, Computer Village): name + sale/normal price; "TBA" has no price.
+function parseJournal(html) {
+  return html.split('class="caption"').slice(1).map(b => {
+    const m = b.match(/class="name"><a href="([^"]+)"[^>]*>([^<]+)</);
+    const p = b.match(/<div class="price">[\s\S]*?(?:price-new|price-normal)">\s*([\d,]{3,})\s*৳/);
+    return m && p ? { name: dec(m[2]), url: dec(m[1]).split('?search=')[0], price: num(p[1]) } : null;
+  }).filter(Boolean);
+}
+
 async function fetchText(url) {
-  const r = await fetch(url, { headers: HDR, cf: { cacheTtl: 300, cacheEverything: true } });
+  const r = await fetch(url, { headers: HDR, cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.text();
 }
