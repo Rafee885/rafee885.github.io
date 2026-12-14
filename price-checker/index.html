@@ -115,6 +115,18 @@ td .sm{display:block;font-size:12px;color:var(--mute);font-weight:400}
 .pill.lose{background:var(--badbg);color:var(--bad)}
 .pill.none{background:#f3f4f6;color:var(--mute)}
 #histEmpty{color:var(--mute);font-size:14px}
+/* brand report */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:13px;cursor:pointer;font-weight:600;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip small{font-weight:400;opacity:.7;margin-left:4px}
+.repq{flex:1 1 220px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:#fff}
+td.ck{background:#fef3c7}
+td.oos{font-style:italic;color:#9ca3af!important}
+#repTable{min-width:1180px}
+#repNote{margin-top:14px;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;font-size:14px;color:var(--mute)}
+#repNote b{color:var(--ink)}
+#repNote .lo{color:var(--bad);font-weight:700}#repNote .hi{color:var(--good);font-weight:700}
 
 #setup input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0}
 footer{border-top:1px solid var(--line);background:#fff}
@@ -171,6 +183,7 @@ footer{border-top:1px solid var(--line);background:#fff}
       <button class="btn dark big" id="check">Check prices now</button>
       <span id="checkNote"></span>
     </div>
+    <div id="repNote" hidden></div>
     <div id="results"></div>
   </div>
 
@@ -185,6 +198,25 @@ footer{border-top:1px solid var(--line);background:#fff}
     </div>
     <div id="histEmpty">Products you check appear here, so you can compare many at once. Saved in this browser.</div>
     <div class="tw" id="histWrap" hidden><table id="histTable"></table></div>
+  </div>
+
+  <div class="card" id="report" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <p class="step" style="margin:0">Brand price report · 7 sites side by side</p>
+      <button class="btn sm" id="repCsv">Export CSV</button>
+    </div>
+    <div class="hint" id="repSub" style="margin:0 0 12px"></div>
+    <div class="chips" id="repBrands"></div>
+    <div class="row" style="gap:10px;margin:10px 0 12px;flex-wrap:wrap">
+      <input id="repQ" type="search" placeholder="Filter by name or model" class="repq">
+      <select id="repRes" class="repq" style="flex:0 0 auto">
+        <option value="">All results</option><option value="lose">Someone is cheaper</option><option value="win">We are cheapest</option>
+        <option value="check">Check names</option><option value="none">Not sold elsewhere</option>
+      </select>
+      <span id="repCount" style="color:var(--mute);font-size:13px"></span>
+    </div>
+    <div class="tw"><table id="repTable"></table></div>
+    <div class="legend"><span><i style="background:var(--goodline)"></i>We are cheaper</span><span><i style="background:var(--badline)"></i>They are cheaper</span><span><i style="background:#fde68a"></i>Similar name, check it</span><span><i style="background:#f3f4f6"></i>Grey italic = out of stock there</span></div>
   </div>
 </main>
 
@@ -291,6 +323,7 @@ $('#list').addEventListener('click',e=>{const d=e.target.closest('.item');if(d)c
 function showPicked(){
   $('#picked').hidden=false;
   $('#pName').textContent=sel.n;$('#pSku').textContent=[sel.v,sel.s?'SKU '+sel.s:''].filter(Boolean).join(' · ');$('#pPrice').textContent=tk(sel.p);
+  if(typeof showRepNote==='function')showRepNote();
 }
 
 /* ================= vendor check ================= */
@@ -476,6 +509,79 @@ $('#checkAll').onclick=async()=>{
 };
 $('#bulkStop').onclick=()=>{bulkStop=true;$('#bulkText').textContent='Stopping…';};
 
+/* ================= brand report =================
+   report.json: a full check of selected brands (every variation, 7 sites), made offline and
+   reviewed by hand. Shown as its own table, and as a quick line when a product is picked. */
+let report=null,repBrand='';
+const normVar=v=>String(v||'').replace(/^(Colou?r): /,'').replace(/, (Colou?r|Switch Option|Model): /g,' / ').replace(/Switch Option: /,'');
+const repKind=r=>r.r.startsWith('Others cheaper')?'lose':r.r.startsWith('We are cheapest')?'win':r.r==='Check names'?'check':'none';
+async function loadReport(){
+  try{const r=await fetch('report.json',{cache:'no-cache'});if(!r.ok)return;report=await r.json();}catch(e){return;}
+  const d=new Date(report.at).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'});
+  $('#repSub').innerHTML=`${esc(report.title)} · ${report.rows.length} variations · checked ${esc(d)} and reviewed by hand. Click a price to open that product; click a row to check it live now.`;
+  const brands=[...new Set(report.rows.map(r=>r.b))].sort();
+  $('#repBrands').innerHTML=[['','All',report.rows.length],...brands.map(b=>[b,b,report.rows.filter(r=>r.b===b).length])]
+    .map(([k,l,c])=>`<button class="chip${k===repBrand?' on':''}" data-b="${esc(k)}">${esc(l)}<small>${c}</small></button>`).join('');
+  $('#report').hidden=false;renderReport();if(sel)showRepNote();
+}
+function repRows(){
+  const q=$('#repQ').value.trim().toLowerCase(),k=$('#repRes').value;
+  return report.rows.filter(r=>(!repBrand||r.b===repBrand)&&(!k||repKind(r)===k)&&(!q||(r.n+' '+r.v).toLowerCase().includes(q)));
+}
+function repCheapest(r){
+  let lo=null,at=[];
+  for(const [s,x] of Object.entries(r.m)){if(x[3])continue;if(lo==null||x[0]<lo){lo=x[0];at=[s];}else if(x[0]===lo)at.push(s);}
+  return {lo,at};
+}
+function renderReport(){
+  const rows=repRows(),S=report.sites;
+  $('#repCount').textContent=rows.length+' of '+report.rows.length+' shown';
+  let h='<thead><tr><th>Product</th><th class="n">Ours</th>'+S.map(s=>`<th class="n">${esc(s)}</th>`).join('')+'<th>Result</th></tr></thead><tbody>';
+  for(const r of rows){
+    h+=`<tr data-n="${esc(r.n)}" data-v="${esc(r.v)}"><td>${esc(r.n)}<span class="sm">${esc([r.b,r.v,r.st?'':'out of stock with us'].filter(Boolean).join(' · '))}</span></td><td class="n"><b>${r.p==null?'No price':tk(r.p)}</b></td>`;
+    for(const s of S){
+      const x=r.m[s];
+      if(!x){h+='<td class="n" style="color:#c4c7cc">–</td>';continue;}
+      const cls=x[3]?'ck':r.p==null?'':x[0]<r.p?'cl':x[0]>r.p?'cw':'';
+      h+=`<td class="n ${cls}${x[4]?' oos':''}" title="${esc(x[2])}${x[4]?' (out of stock)':''}"><a href="${esc(x[1])}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${tk(x[0])}</a>${x[3]?'<span class="sm">check name</span>':''}</td>`;
+    }
+    const k=repKind(r);
+    h+=`<td><span class="pill ${k==='lose'?'lose':k==='win'?'win':'none'}"${k==='check'?' style="color:var(--warn)"':''}>${esc(r.r)}</span></td></tr>`;
+  }
+  if(!rows.length)h+=`<tr><td colspan="${S.length+3}" style="color:var(--mute)">Nothing matches this filter.</td></tr>`;
+  $('#repTable').innerHTML=h+'</tbody>';
+}
+$('#repBrands').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;repBrand=b.dataset.b;
+  document.querySelectorAll('#repBrands .chip').forEach(c=>c.classList.toggle('on',c===b));renderReport();});
+$('#repQ').addEventListener('input',()=>renderReport());
+$('#repRes').onchange=renderReport;
+$('#repTable').addEventListener('click',e=>{
+  if(e.target.closest('a'))return;
+  const tr=e.target.closest('tr[data-n]');if(!tr)return;
+  const p=catalog.find(x=>x.n===tr.dataset.n&&normVar(x.v)===tr.dataset.v)||catalog.find(x=>x.n===tr.dataset.n);
+  if(p)choose(p);else alert('This product is not in our current price list.');
+});
+$('#repCsv').onclick=()=>{
+  const rows=repRows(),S=report.sites,q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=[['Brand','Product','Variation','Our price','Our stock',...S.flatMap(s=>[s+' price',s+' product',s+' link']),'Cheapest other','Cheapest at','Result'].map(q).join(',')];
+  for(const r of rows){const c=repCheapest(r);lines.push([r.b,r.n,r.v,r.p??'',r.st?'In stock':'Out of stock',...S.flatMap(s=>{const x=r.m[s];return x?[x[0],x[2]+(x[3]?' (check name)':''),x[1]]:['','',''];}),c.lo??'',c.at.join(' / '),r.r].map(q).join(','));}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\n')],{type:'text/csv'}));
+  a.download='brand-price-report'+(repBrand?'-'+repBrand.toLowerCase():'')+'.csv';a.click();
+};
+// Quick line under the picked product: what the report found for it (if it is in the report).
+function showRepNote(){
+  const el=$('#repNote');el.hidden=true;
+  if(!report||!sel)return;
+  const r=report.rows.find(x=>x.n===sel.n&&x.v===normVar(sel.v))||report.rows.find(x=>x.n===sel.n);
+  if(!r)return;
+  const d=new Date(report.at).toLocaleDateString([], {day:'numeric',month:'short'});
+  const parts=Object.entries(r.m).map(([s,x])=>`${esc(s)} <span class="${r.p!=null&&!x[3]?(x[0]<r.p?'lo':x[0]>r.p?'hi':''):''}">${tk(x[0])}</span>${x[3]?' (check name)':''}`);
+  el.innerHTML=`<b>Report from ${esc(d)}:</b> ${parts.length?parts.join(' · '):'not sold on any of the 7 sites'} → <b>${esc(r.r)}</b>`;
+  el.hidden=false;
+}
+$('#repQ').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
+
 /* ================= setup ================= */
 $('#saveUrl').onclick=()=>{
   const u=$('#workerUrl').value.trim().replace(/\/+$/,'');
@@ -484,6 +590,7 @@ $('#saveUrl').onclick=()=>{
 };
 renderHistory();
 loadCatalog();
+loadReport();
 })();
 </script>
 </body>
