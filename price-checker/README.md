@@ -1,6 +1,6 @@
 # Price Radar (Tech Diversity)
 
-Pick one of our products (variants included), press **Check vendor prices**, and see Star Tech, Binary Logic and Techland prices next to ours.
+Pick one of our products (variants included) to compare it with Star Tech, Skyland and Binary Logic, or search a brand and press **Check all**. Techland, Ryans and Vibe Gaming block automatic checks, so they get one-click search buttons. Recent results show side by side and export to CSV.
 **Refresh our prices** re-reads techdiversitybd.com and reports how many prices changed.
 
 Two parts:
