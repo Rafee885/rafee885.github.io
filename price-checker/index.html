@@ -133,7 +133,7 @@ details div{margin-top:4px}
 <script>
 (function(){
 'use strict';
-const DEFAULT_WORKER=''; // optional: put the Worker address here so nobody sees the setup box
+const DEFAULT_WORKER='https://price-radar.rayhan-rafee.workers.dev'; // optional: put the Worker address here so nobody sees the setup box
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tk=n=>n==null?'–':'৳'+Math.round(n).toLocaleString('en-US');
@@ -144,7 +144,7 @@ let catalog=[],sel=null,lastResults=null,hits=[],active=-1;
 /* ---------- our catalog ---------- */
 async function loadCatalog(fresh){
   if(!WORKER){$('#setup').hidden=false;$('#status').textContent='Not connected';return;}
-  $('#status').textContent=fresh?'Updating our prices…':'Loading our products…';
+  $('#status').textContent=fresh?'Updating our prices (takes about 30 seconds)…':'Loading our products…';
   $('#refresh').disabled=true;
   try{
     const r=await fetch(WORKER+'/catalog'+(fresh?'?fresh=1':''));
