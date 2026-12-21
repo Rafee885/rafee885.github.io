@@ -104,6 +104,7 @@ const VENDORS = [
       return u && n && p ? { name: dec(n[1]), url: 'https://www.rokomari.com/' + u[1], price: num(p[1]) } : null;
     }).filter(Boolean),
   },
+  { id: 'gadgetnova', label: 'Gadget Nova', url: q => `https://gadgetnovabd.com/?s=${enc(q)}&post_type=product`, parse: html => { const pr = s => { const x = s.match(/<ins[^>]*>[\s\S]*?&nbsp;<\/span>([\d,]+)\.\d\d/) || s.match(/&nbsp;<\/span>([\d,]+)\.\d\d/); return x ? num(x[1]) : null; }; const bs = html.split('wd-product-wrapper product-wrapper').slice(1); if (!bs.length) { const t = html.match(/product_title[^>]*>([^<]+)</), u = html.match(/<link rel="canonical" href="([^"]+)"/), pb = (html.match(/<p class="price">([\s\S]*?)<\/p>/) || [])[1] || ''; return t && u && pr(pb) ? [{ name: dec(t[1]), url: u[1], price: pr(pb) }] : []; } return bs.map(b => { const m = b.match(/href="([^"]+)" class="wd-product-img-link[^"]*"[^>]*aria-label="([^"]+)"/); const pb = (b.match(/class="price">([\s\S]*?)<\/span>\s*<\/div>/) || [])[1] || ''; const p = pr(pb); return m && p ? { name: dec(m[2]), url: m[1], price: p } : null; }).filter(Boolean); } },
   { id: 'techland', label: 'Techland', manual: q => `https://www.techlandbd.com/search/advance/product/result/${enc(q)}` },
   { id: 'ryans', label: 'Ryans', manual: q => `https://www.ryans.com/search?q=${enc(q)}` },
   { id: 'vibegaming', label: 'Vibe Gaming', manual: q => `https://vibegaming.com.bd/?s=${enc(q)}&post_type=product` },

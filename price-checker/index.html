@@ -101,7 +101,7 @@ details div{margin-top:4px}
 #hist .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #hist label{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
 .tw{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:560px}
-table{border-collapse:collapse;width:100%;min-width:1000px;font-size:14px}
+table{border-collapse:collapse;width:100%;min-width:1100px;font-size:14px}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{position:sticky;top:0;background:#f9fafb;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);white-space:nowrap;z-index:1}
 td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -199,7 +199,7 @@ footer{border-top:1px solid var(--line);background:#fff}
 (function(){
 'use strict';
 const DEFAULT_WORKER='https://price-radar.rayhan-rafee.workers.dev';
-const LIVE_SITES=['Star Tech','Skyland','UltraTech','Computer Village','Rokomari','Binary Logic'];   // columns in the side-by-side table
+const LIVE_SITES=['Star Tech','Skyland','UltraTech','Computer Village','Rokomari','Gadget Nova','Binary Logic'];   // columns in the side-by-side table
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tk=n=>n==null?'–':'৳'+Math.round(n).toLocaleString('en-US');
