@@ -13,7 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Download our current prices from the Worker
         run: |
-          curl -sf --retry 3 -m 120 "https://price-radar.rayhan-rafee.workers.dev/catalog?fresh=1" -o /tmp/catalog.json
+          code=$(curl -s --retry 4 --retry-all-errors --retry-delay 20 -m 150 -A "Mozilla/5.0 (price-radar-bot)" -w '%{http_code}' -o /tmp/catalog.json "https://price-radar.rayhan-rafee.workers.dev/catalog?fresh=1" || echo 000)
+          if [ "$code" != "200" ]; then
+            echo "::error::Worker answered HTTP $code: $(head -c 300 /tmp/catalog.json 2>/dev/null | tr '\n' ' ')"
+            exit 1
+          fi
           python3 - <<'PY'
           import json
           new = json.load(open('/tmp/catalog.json'))
