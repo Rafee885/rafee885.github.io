@@ -115,6 +115,7 @@ td .sm{display:block;font-size:12px;color:var(--mute);font-weight:400}
 .pill.lose{background:var(--badbg);color:var(--bad)}
 .pill.none{background:#f3f4f6;color:var(--mute)}
 #histEmpty{color:var(--mute);font-size:14px}
+a.hand{color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none}a.hand:hover{text-decoration:underline}
 
 #setup input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0}
 footer{border-top:1px solid var(--line);background:#fff}
@@ -200,6 +201,10 @@ footer{border-top:1px solid var(--line);background:#fff}
 'use strict';
 const DEFAULT_WORKER='https://price-radar.rayhan-rafee.workers.dev';
 const LIVE_SITES=['Star Tech','Skyland','UltraTech','Computer Village','Rokomari','Gadget Nova','Binary Logic'];   // columns in the side-by-side table
+// Sites that block automatic checks: shown as a search link on every row instead of a price.
+const HAND_SITES={'Techland':q=>`https://www.techlandbd.com/search/advance/product/result/${encodeURIComponent(q)}`,'Ryans':q=>`https://www.ryans.com/search?q=${encodeURIComponent(q)}`,'Vibe Gaming':q=>`https://vibegaming.com.bd/?s=${encodeURIComponent(q)}&post_type=product`};
+// Short search phrase: brand + words up to the model code ("Razer Basilisk V3 Wired Mouse" -> "Razer Basilisk V3").
+const searchPhrase=n=>{const w=String(n).replace(/\(.*?\)/g,' ').split(/\s[–—|-]\s/)[0].replace(/[^\w\s.+-]/g,' ').trim().split(/\s+/);const i=w.findIndex((x,k)=>k>0&&/[a-z]/i.test(x)&&/\d/.test(x)&&x.length>=2&&!/^\d+(gb|tb|hz|w|mm|k|dpi|g)$/i.test(x));return (i>0?(i<=3?w.slice(0,i+1):[w[0],w[i]]):w.slice(0,3)).join(' ');};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tk=n=>n==null?'–':'৳'+Math.round(n).toLocaleString('en-US');
@@ -413,7 +418,7 @@ function renderHistory(){
   $('#histEmpty').hidden=!!any;$('#histWrap').hidden=!any;
   if(!any)return;
   const ourTxt=r=>r.lo==null?'–':r.lo===r.hi?tk(r.lo):tk(r.lo)+'–'+tk(r.hi).replace('৳','');
-  let h='<thead><tr><th>Product</th><th class="n">Ours</th>'+LIVE_SITES.map(s=>`<th class="n">${esc(s)}</th>`).join('')+'<th>Result</th><th>Checked</th></tr></thead><tbody>';
+  let h='<thead><tr><th>Product</th><th class="n">Ours</th>'+LIVE_SITES.map(s=>`<th class="n">${esc(s)}</th>`).join('')+'<th>Result</th>'+Object.keys(HAND_SITES).map(s=>`<th title="Blocks automatic checks: opens its search">${esc(s)}</th>`).join('')+'<th>Checked</th></tr></thead><tbody>';
   for(const r of rows){
     h+=`<tr data-n="${esc(r.name)}"><td>${esc(r.name)}${r.variants>1?`<span class="sm">${r.variants} variants</span>`:''}</td><td class="n"><b>${ourTxt(r)}</b></td>`;
     for(const s of LIVE_SITES){
@@ -423,9 +428,10 @@ function renderHistory(){
       h+=`<td class="n ${cls}" title="${esc(x.n)}">${tk(x.p)}${x.w?'<span class="sm">check name</span>':''}</td>`;
     }
     const pill=r.status==='win'?'<span class="pill win">We are cheapest</span>':r.status==='lose'?`<span class="pill lose">${tk(r.lo-r.best)} dearer</span>`:r.status==='check'?'<span class="pill none" style="color:var(--warn)">Check names</span>':'<span class="pill none">Not found</span>';
-    h+=`<td>${pill}</td><td style="color:var(--mute);white-space:nowrap">${when(r.h.at)}</td></tr>`;
+    const sq=searchPhrase(r.name);
+    h+=`<td>${pill}</td>`+Object.entries(HAND_SITES).map(([s,f])=>`<td><a class="hand" href="${esc(f(sq))}" target="_blank" rel="noopener" title="Search ${esc(s)} for “${esc(sq)}”">Search ↗</a></td>`).join('')+`<td style="color:var(--mute);white-space:nowrap">${when(r.h.at)}</td></tr>`;
   }
-  if(!rows.length)h+='<tr><td colspan="9" style="color:var(--mute)">Nothing to show with this filter.</td></tr>';
+  if(!rows.length)h+=`<tr><td colspan="${LIVE_SITES.length+Object.keys(HAND_SITES).length+4}" style="color:var(--mute)">Nothing to show with this filter.</td></tr>`;
   $('#histTable').innerHTML=h+'</tbody>';
 }
 $('#onlyLose').onchange=renderHistory;
@@ -442,8 +448,8 @@ $('#clearHist').onclick=()=>{if(confirm('Clear all recent results from this brow
 $('#exportCsv').onclick=()=>{
   const rows=historyRows();if(!rows.length){alert('Nothing to export yet.');return;}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const lines=[['Product','Our price (lowest)','Our price (highest)',...LIVE_SITES.flatMap(s=>[s+' price',s+' product',s+' link']),'Cheapest other','Result','Checked'].map(q).join(',')];
-  for(const r of rows)lines.push([r.name,r.lo??'',r.hi??'',...LIVE_SITES.flatMap(s=>{const x=r.h.sites[s];return x?[x.p,x.n,x.u]:['','',''];}),r.best??'',r.status==='win'?'We are cheapest':r.status==='lose'?'Someone is cheaper':r.status==='check'?'Check names':'Not found',new Date(r.h.at).toLocaleString()].map(q).join(','));
+  const lines=[['Product','Our price (lowest)','Our price (highest)',...LIVE_SITES.flatMap(s=>[s+' price',s+' product',s+' link']),'Cheapest other','Result',...Object.keys(HAND_SITES).map(s=>s+' search'),'Checked'].map(q).join(',')];
+  for(const r of rows)lines.push([r.name,r.lo??'',r.hi??'',...LIVE_SITES.flatMap(s=>{const x=r.h.sites[s];return x?[x.p,x.n,x.u]:['','',''];}),r.best??'',r.status==='win'?'We are cheapest':r.status==='lose'?'Someone is cheaper':r.status==='check'?'Check names':'Not found',...Object.values(HAND_SITES).map(f=>f(searchPhrase(r.name))),new Date(r.h.at).toLocaleString()].map(q).join(','));
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\n')],{type:'text/csv'}));
   a.download='price-radar-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
