@@ -17,9 +17,9 @@ const enc = encodeURIComponent;
 
 // ---------- matching (same rules as the page) ----------
 const UNIT = /^\d+(gb|tb|mb|hz|khz|mhz|ghz|w|mm|cm|mah|inch|in|pcs|pc|k|ms|dpi|v|m|ft|g|kg|l)$/;
-const words = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean);
+const stripSpec = s => String(s).replace(/\d+\s*\*\s*\d+\s*(mm|cm)?/gi, ' ').replace(/\b\d+(\.\d+)?[\s-]*(dpi|mm|cm|hz|mah|w|ms|inch|mbps|keys?)\b/gi, ' ').replace(/\d+\s*°/g, ' '); const words = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean);
 const isModel = t => /[a-z]/.test(t) && /\d/.test(t) && !UNIT.test(t);
-function sim(a, b) {
+function sim(a, b) { a = stripSpec(a);
   const A = new Set(words(a)), B = new Set(words(b)), flatB = String(b).toLowerCase().replace(/[^a-z0-9]/g, '');
   // model numbers must agree: every 3+ digit number of ours, and at least one strong model code
   const nums = [...A].filter(t => /^\d{3,}$/.test(t));
@@ -37,7 +37,7 @@ function sim(a, b) {
 // Search phrases, best first: "Razer Basilisk V3", "Razer V3", "AJ039", "Razer Basilisk".
 const SPEC = /^(g?ddr\d|lpddr\d|usb\d|pcie\d|wifi\d|bt\d|ipx?\d+|cl\d+|rgb\d*|x\d|\d+x)$/;
 function candidates(name) {
-  const clean = dec(name).replace(/\(.*?\)/g, ' ').split(/\s[–—|-]\s/)[0].replace(/[^\w\s.+-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const clean = stripSpec(dec(name)).replace(/\(.*?\)/g, ' ').split(/\s[–—|-]\s/)[0].replace(/[^\w\s.+-]/g, ' ').replace(/\s+/g, ' ').trim();
   const w = clean.split(' ');
   const key = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
   const strong = x => { const k = key(x); return (isModel(k) && k.length >= 4 && !SPEC.test(k)) || (/^\d{3,5}$/.test(k) && !UNIT.test(k)); };
